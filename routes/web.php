@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
+use App\Models\Bebida;
 
 Route::prefix('nivel1/bebidas')->group(function () {
       // Ejercicio 2a: todos
@@ -108,4 +109,43 @@ Route::prefix('nivel2/bebidas')->group(function () {
         $bebida = DB::table('bebidas')->where('id', $id)->first();
         return $bebida ?? response()->json(['error' => 'No existe'], 404);
     })->whereNumber('id');
+});
+
+Route::prefix('nivel3/bebidas')->group(function () {
+
+    // 9a: todos
+    Route::get('/', fn () => Bebida::all());
+
+    // Insertar
+    Route::get('/insertar', function () {
+        $bebida = Bebida::create([
+            'nombre' => 'Moka',
+            'categoria' => 'café',
+            'precio' => 2.60,
+            'tamano_ml' => 250,
+            'disponible' => true,
+        ]);
+        return $bebida;
+    });
+
+    // 9c: filtro por categoría
+    Route::get('/filtro/{categoria}', fn ($categoria) => Bebida::where('categoria', $categoria)->get());
+
+    // 9e: actualizar (find + modificar + save)
+    Route::get('/actualizar/{id}/{precio}', function ($id, $precio) {
+        $bebida = Bebida::findOrFail($id);
+        $bebida->precio = $precio;
+        $bebida->save();
+        return $bebida;
+    });
+
+    // 9f: eliminar
+    Route::get('/eliminar/{id}', function ($id) {
+        $bebida = Bebida::findOrFail($id);
+        $bebida->delete();
+        return ['mensaje' => "Bebida {$id} eliminada"];
+    });
+
+    // 9b: uno por id. find() devuelve null si no existe; findOrFail() lanza un 404.
+    Route::get('/{id}', fn ($id) => Bebida::findOrFail($id))->whereNumber('id');
 });
