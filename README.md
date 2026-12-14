@@ -1,59 +1,161 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel DB — Resumen: cómo ejecutar el proyecto y particularidades
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Plantilla corta para el `README.md` de tu proyecto. Los ejemplos usan una tabla `bebidas`; cámbiala por la de tu tema.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Cómo ejecutar el proyecto
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+**Requisitos:** Laragon (Apache y MySQL en marcha), PHP 8.x, Composer y Git.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```powershell
+# 1. Clonar (solo la primera vez en cada ordenador)
+cd C:\laragon\www
+git clone https://github.com/TU-USUARIO/TU-PROYECTO.git
+cd TU-PROYECTO
 
-## Learning Laravel
+# 2. Dependencias y configuración
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Edita el `.env` con tu base de datos:
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```ini
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=nombre_de_tu_bd
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-## Laravel Sponsors
+```powershell
+# 3. Crear tablas y datos
+php artisan migrate
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+# 4. Abrir el proyecto
+#    Con Laragon:  http://TU-PROYECTO.test
+#    O sin Laragon:
+php artisan serve        # http://127.0.0.1:8000
+```
 
-### Premium Partners
+| Quiero... | Comando |
+|-----------|---------|
+| Ver las rutas | `php artisan route:list` |
+| Ver qué migraciones hay | `php artisan migrate:status` |
+| Deshacer la última migración | `php artisan migrate:rollback --step=1` |
+| Borrar todo y rehacer la BD | `php artisan migrate:fresh` |
+| Probar código a mano | `php artisan tinker` |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+`vendor/` y `.env` no se suben a GitHub: hay que recrearlos en cada ordenador (pasos 2 y siguientes).
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Particularidades, con ejemplos
 
-## Code of Conduct
+### 1. El orden de las rutas importa
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Laravel usa la **primera** ruta que encaja. Las fijas van **antes**, y la de `{id}` **al final**.
 
-## Security Vulnerabilities
+```php
+Route::get('/nivel1/bebidas/stats', ...);                    // fija
+Route::get('/nivel1/bebidas/baratos/{precio}', ...);         // con parámetro
+Route::get('/nivel1/bebidas/{id}', ...)->whereNumber('id');  // la última
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Si `{id}` va primero, `/stats` se interpreta como `id = "stats"` y las rutas fijas nunca se ejecutan.
 
-## License
+### 2. Una URL mal escrita puede dar una lista vacía
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+`/nivel1/bebidas/baratos/stats` (mal) → Laravel entiende `precio = "stats"` → `[]`.
+`/nivel1/bebidas/stats` (bien) → estadísticas.
+
+### 3. SQL directo y Query Builder no rellenan las fechas
+
+```php
+DB::update('UPDATE bebidas SET precio = ?, updated_at = NOW() WHERE id = ?', [$precio, $id]);
+DB::table('bebidas')->insert([..., 'created_at' => now(), 'updated_at' => now()]);
+```
+
+Eloquent sí las rellena solo.
+
+### 4. Siempre parámetros `?`, nunca valores dentro del SQL
+
+```php
+DB::select('SELECT * FROM bebidas WHERE categoria = ?', [$categoria]);   // bien
+DB::select("SELECT * FROM bebidas WHERE categoria = '$categoria'");      // mal: inyección SQL
+```
+
+### 5. Qué devuelve cada nivel
+
+| Nivel | Un registro | Si no existe |
+|-------|-------------|--------------|
+| SQL directo | `DB::select(...)[0]` (array de objetos) | `$res[0] ?? 404` |
+| Query Builder | `->first()` | `null` |
+| Eloquent | `Bebida::find($id)` | `null` |
+| Eloquent | `Bebida::findOrFail($id)` | error 404 |
+
+### 6. Eloquent: `$fillable` escribe, `$hidden` y `select()` limitan la salida
+
+```php
+protected $fillable = ['nombre', 'categoria', 'precio'];       // qué se puede escribir
+protected $hidden   = ['created_at', 'updated_at'];            // qué no sale en el JSON
+Bebida::select('id', 'nombre')->get();                         // solo estas columnas
+```
+
+### 7. Eloquent: cuándo se guarda
+
+```php
+Bebida::create([...]);        // se guarda al momento
+$b->update([...]);            // al momento
+$b->delete();                 // al momento
+
+$b->precio = 3;               // solo en memoria
+$b->save();                   // ahora sí se escribe
+```
+
+No existe un `SaveChanges()` global.
+
+### 8. Migraciones: escribe siempre `down()`
+
+```php
+public function down(): void
+{
+    Schema::dropIfExists('bebidas');
+}
+```
+
+Sin `down()`, `migrate:rollback` no puede deshacer la tabla. Al deshacer o rehacer, se pierden los datos de esa tabla.
+
+---
+
+## Git: lo mínimo
+
+```powershell
+git pull                        # al empezar
+git add .
+git commit -m "mensaje"
+git push                        # al terminar
+```
+
+| Mensaje | Qué hacer |
+|---------|-----------|
+| `Repository not found` | Crea el repositorio en GitHub o corrige la URL (`git remote -v`) |
+| `rejected ... (fetch first)` | `git pull` y luego `git push` |
+| `ahead of 'origin/main' by N commits` | `git push` |
+| `Untracked files` | `git add archivo` y commit, si no, no se sube |
+| `refusing to merge unrelated histories` | No crees el proyecto otra vez en casa: **clónalo** |
+
+**No uses** `git push --force` ni `git reset --hard` si no sabes qué vas a perder.
+
+---
+
+## Antes de entregar
+
+- [ ] Mi tema, mi tabla y mis 6 registros inventados
+- [ ] Migración con `down()`
+- [ ] Rutas de los 3 niveles; las fijas antes que `{id}`
+- [ ] `.env` **no** está en el repositorio
+- [ ] Varios commits en `git log --oneline` y todo subido con `git push`
