@@ -40,7 +40,7 @@ Sustituye `bebidas` / `Bebida` por los de tu tema. Por ejemplo, con la tabla `li
 
 Crea el controlador de tu tema con su modelo asociado y registra todas sus rutas con **una sola línea** en `routes/web.php`. Comprueba con `php artisan route:list` que aparecen siete rutas.
 
-Responde en el README (ejercicio 18): ¿en qué orden aparecen `create` y `{id}`? ¿Por qué importa?
+Responde en tu README: ¿en qué orden aparecen `create` y `{id}`? ¿Por qué importa?
 
 ### Ejercicio 12 — Layout y listado
 
@@ -88,9 +88,9 @@ Rellena esta tabla con lo que veas al probar tu aplicación:
 
 ## Parte 3 — README y entrega
 
-### Ejercicio 18 — README del proyecto
+### Ejercicio 18 — Amplía el README
 
-Escribe un `README.md` en la raíz de tu proyecto. Debe permitir que un compañero lo ponga en marcha desde cero, sin preguntarte nada.
+Amplía el `README.md` que ya tienes: añade al final una sección nueva, «Sesión: controladores, vistas y CRUD», y no borres lo anterior. Debe permitir que un compañero ponga en marcha la aplicación web desde cero, sin preguntarte nada. Si algo ya está explicado más arriba, no lo repitas.
 
 **Contenido mínimo**
 
@@ -105,7 +105,7 @@ Escribe un `README.md` en la raíz de tu proyecto. Debe permitir que un compañe
 
 ```powershell
 git add README.md
-git commit -m "README del proyecto"
+git commit -m "README: sección de la sesión de controladores"
 git push
 ```
 
