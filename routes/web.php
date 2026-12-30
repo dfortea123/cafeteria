@@ -3,6 +3,9 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 use App\Models\Bebida;
+use App\Http\Controllers\BebidaController;
+
+Route::resource('bebidas', BebidaController::class);
 
 Route::prefix('nivel1/bebidas')->group(function () {
       // Ejercicio 2a: todos
